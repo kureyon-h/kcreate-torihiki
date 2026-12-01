@@ -40,7 +40,8 @@
   function trForm(box, fields, data, opts) {
     opts = opts || {};
     var d = JSON.parse(JSON.stringify(data || {}));
-    var wraps = {}, errEls = {}, inputs = {}, sums = [];
+    var wraps = {}, errEls = {}, inputs = {}, sums = [], badges = [];
+    function reqBadge(f) { var b = h('span', { cls: 'tr-req', text: '必須' }); if (typeof f.req === 'function') { badges.push([f, b]); b.hidden = !f.req(d); } return b; }
     // 初期値: ラジオの「上記住所と同じ」
     fields.forEach(function (f) { if (f.type === 'radio' && d[f.k] === undefined && /同じ$/.test(f.opts[0])) d[f.k] = f.opts[0]; });
     box.innerHTML = '';
@@ -53,6 +54,7 @@
       if (!silent && opts.onChange) opts.onChange(d, k);
     }
     function refresh() {
+      badges.forEach(function (x) { x[1].hidden = !x[0].req(d); });
       sums.forEach(function (el) { el.textContent = trTotalText(d); });
       fields.forEach(function (f) {
         var show = trShown(f, d);
@@ -101,7 +103,7 @@
 
     fields.forEach(function (f) {
       var id = 'f_' + f.k + '_' + Math.random().toString(36).slice(2, 6);
-      var label = h('label', { cls: 'tr-label', for: (f.type === 'radio' || f.type === 'checks' || f.type === 'info' || f.type === 'price' || f.type === 'sum') ? null : id }, [f.label, (f.req === true || typeof f.req === 'function') && f.type !== 'info' && f.type !== 'sum' ? h('span', { cls: 'tr-req', text: '必須' }) : null]);
+      var label = h('label', { cls: 'tr-label', for: (f.type === 'radio' || f.type === 'checks' || f.type === 'info' || f.type === 'price' || f.type === 'sum') ? null : id }, [f.label, (f.req === true || typeof f.req === 'function') && f.type !== 'info' && f.type !== 'sum' ? reqBadge(f) : null]);
       var field;
       if (f.type === 'info') field = h('div', { cls: 'tr-info', text: f.text });
       else if (f.type === 'radio' || f.type === 'checks') {

@@ -40,7 +40,7 @@ var TR_SALES_FIELDS = [
   { k: 'kureyon_eds', label: 'くれよん 掲載版', type: 'checks', opts: TR_EDITIONS },
   { k: 'kureyon_issue', label: 'くれよん 掲載号', type: 'month', when: function (d) { return (d.kureyon_eds || []).length > 0; }, req: true },
   { k: 'kureyon', label: 'くれよん 金額', type: 'price', when: function (d) { return (d.kureyon_eds || []).length > 0; }, req: true },
-  { k: 'other_desc', label: 'その他 内容', type: 'text', ph: '他誌・Web など' },
+  { k: 'other_desc', label: 'その他 内容', type: 'text', ph: 'VC誌・WEB など' },
   { k: 'other', label: 'その他 金額', type: 'price', req: function (d) { return !!String(d.other_desc || '').trim(); } },
   { k: 'total', label: '合計（くれよん＋その他）', type: 'sum', when: function (d) { return trBothPriced(d); } },
   { k: 'memo', label: '社内メモ', type: 'textarea', ph: '経理・業務への申し送り（任意）' }
