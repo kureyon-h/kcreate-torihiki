@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>新規お取引登録書｜株式会社ケイ・クリエイト</title>
+<link rel="stylesheet" href="form.css">
+<link rel="stylesheet" href="page.css">
+<script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div class="co">株式会社ケイ・クリエイト</div>
+    <h1>新規お取引登録書</h1>
+    <p class="lead">この度は、お取引を開始していただき誠にありがとうございます。当社台帳への登録のため、下記のご記入をお願いいたします。</p>
+  </header>
+
+  <div data-view="loading" class="card">読み込んでいます…</div>
+
+  <div data-view="error" hidden><div class="msg msg-bad" id="errMsg"></div></div>
+
+  <div data-view="form" class="stack" hidden>
+    <div class="msg msg-warn" id="againMsg" hidden>入力完了済みです。修正して送信すると、内容のご確認（承認）をもう一度お願いすることになります。</div>
+    <section class="card"><h2><span class="no">1</span>お客様の情報</h2><div id="g1"></div></section>
+    <section class="card"><h2><span class="no">2</span>ご住所・ご連絡先</h2><div id="g2"></div></section>
+    <section class="card"><h2><span class="no">3</span>お支払方法</h2><div id="g3"></div></section>
+    <p class="small">担当: <span id="salesName"></span>（株式会社ケイ・クリエイト）</p>
+  </div>
+
+  <div data-view="confirm" class="stack" hidden>
+    <section class="card"><h2>入力内容のご確認</h2><div id="confirmTable"></div></section>
+    <div class="msg msg-warn">送信すると、ご入力のメールアドレス（<span id="cfEmail"></span>）宛てに、内容のご確認（承認）のご案内が担当営業から届きます。</div>
+  </div>
+
+  <div data-view="done" hidden>
+    <div class="card big-ok"><div class="mark" aria-hidden="true">✓</div><h2 style="justify-content:center">送信しました</h2>
+      <p>ご入力ありがとうございました。<br><b id="doneEmail"></b> 宛てに、担当営業から承認のご案内をお送りします。<br>メールのリンクから内容をご確認のうえ、「承認する」を押してください。</p></div>
+  </div>
+
+  <div data-view="locked" class="stack" hidden>
+    <div class="msg msg-ok">このお申込みは受付済みです。変更がある場合は担当営業にご連絡ください。</div>
+    <section class="card"><div id="lockedTable"></div></section>
+  </div>
+
+  <div class="foot">株式会社ケイ・クリエイト クロスメディア事業部<br>〒493-0005 愛知県一宮市木曽川町里小牧寺東125番地　TEL 0586-86-0904</div>
+</div>
+
+<div class="bar" id="barForm" hidden><div class="in"><span class="saved" id="saved"></span><button class="btn btn-pri" id="toConfirm" type="button">入力内容を確認する</button></div></div>
+<div class="bar" id="barConfirm" hidden><div class="in"><button class="btn" id="back" type="button">戻って直す</button><button class="btn btn-pri" id="send" type="button">この内容で送信</button></div></div>
+
+<script src="config.js"></script>
+<script src="fields.js"></script>
+<script src="form.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  var t = trParam('t'), status = '', forms = [], timer = null, saving = false;
+  var G1 = ['kubun', 'hojin_no', 'name', 'shop', 'rep_kana', 'rep', 'business'];
+  var G3 = ['pay', 'furikomi_kana', 'close', 'close_day', 'pay_day', 'pay_day_other', 'conv_info', 'bank_info'];
+  function group(keys) { return TR_CLIENT_FIELDS.filter(function (f) { return keys.indexOf(f.k) >= 0; }); }
+  var groups = [group(G1), TR_CLIENT_FIELDS.filter(function (f) { return G1.indexOf(f.k) < 0 && G3.indexOf(f.k) < 0; }), group(G3)];
+  function all() { var d = {}; forms.forEach(function (f) { Object.assign(d, f.get()); }); return d; }
+  function bars(v) { document.getElementById('barForm').hidden = v !== 'form'; document.getElementById('barConfirm').hidden = v !== 'confirm'; }
+  function show(v) { trShow(v); bars(v); }
+  function fail(m) { document.getElementById('errMsg').textContent = m; show('error'); }
+
+  if (!t) return fail('このページは、担当営業からご案内したリンクから開いてください。');
+  trApi('load', { t: t }).then(function (r) {
+    if (r.error) return fail(r.error);
+    status = r.status;
+    document.getElementById('salesName').textContent = r.salesName || '';
+    if (!r.editable) { document.getElementById('lockedTable').appendChild(trTable(trClientRows(r.client))); return show('locked'); }
+    document.getElementById('againMsg').hidden = status === '入力中';
+    forms = groups.map(function (g, i) { return trForm(document.getElementById('g' + (i + 1)), g, r.client, { onChange: autosave }); });
+    show('form');
+  });
+
+  // 入力中は自動で途中保存（入力完了のあとは「送信」でだけ保存）
+  function autosave() {
+    if (status !== '入力中') return;
+    clearTimeout(timer);
+    document.getElementById('saved').textContent = '';
+    timer = setTimeout(function () {
+      if (saving) return autosave();
+      saving = true;
+      trApi('save', { t: t, client: all(), done: false }).then(function (r) {
+        saving = false;
+        document.getElementById('saved').textContent = r.error ? '保存できませんでした' : '途中保存しました';
+      });
+    }, 1500);
+  }
+
+  document.getElementById('toConfirm').onclick = function () {
+    var d = all(), errs = trValidate(TR_CLIENT_FIELDS, d);
+    forms.forEach(function (f) { f.errors(errs); });
+    if (errs.length) { forms.forEach(function (f) { f.focusFirstError(); }); var first = document.querySelector('.tr-bad'); if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    var box = document.getElementById('confirmTable'); box.innerHTML = ''; box.appendChild(trTable(trClientRows(d)));
+    document.getElementById('cfEmail').textContent = d.email;
+    show('confirm');
+  };
+  document.getElementById('back').onclick = function () { show('form'); };
+  document.getElementById('send').onclick = function () {
+    var btn = this, d = all();
+    btn.disabled = true; btn.textContent = '送信しています…';
+    clearTimeout(timer);
+    trApi('save', { t: t, client: d, done: true }).then(function (r) {
+      btn.disabled = false; btn.textContent = 'この内容で送信';
+      if (r.error) {
+        if (r.errors) { forms.forEach(function (f) { f.errors(r.errors); }); show('form'); return; }
+        return alertBar(r.error);
+      }
+      status = r.status;
+      document.getElementById('doneEmail').textContent = d.email;
+      show('done');
+    });
+  };
+  function alertBar(m) { var s = document.getElementById('saved'); show('form'); s.textContent = m; }
+})();
+</script>
+</body>
+</html>

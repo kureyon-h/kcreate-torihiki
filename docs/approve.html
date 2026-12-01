@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>新規お取引登録書のご承認｜株式会社ケイ・クリエイト</title>
+<link rel="stylesheet" href="form.css">
+<link rel="stylesheet" href="page.css">
+<script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div class="co">株式会社ケイ・クリエイト</div>
+    <h1>新規お取引登録書のご確認・ご承認</h1>
+    <p class="lead">内容をご確認のうえ、申込者のお名前を入れて「承認する」を押してください。押印に代わり、承認の日時・接続元（IPアドレス）などが記録されます。</p>
+  </header>
+
+  <div data-view="loading" class="card">読み込んでいます…</div>
+  <div data-view="error" hidden><div class="msg msg-bad" id="errMsg"></div></div>
+
+  <div data-view="form" class="stack" hidden>
+    <section class="card"><h2>ご登録内容</h2><div id="table"></div>
+      <p class="small" style="margin:12px 0 0">内容に誤りがある場合は <a id="editLink" href="#">こちらから修正</a> してください（修正すると、このリンクは使えなくなり、あらためて承認のご案内をお送りします）。</p></section>
+    <section class="card"><h2>キャンセル料について</h2><p style="margin:0" id="cancelNote"></p></section>
+    <section class="card"><h2>申込者</h2><div id="apForm"></div></section>
+    <label class="agree"><input type="checkbox" id="agree"><span id="consent"></span></label>
+    <div class="tr-err" id="agreeErr"></div>
+    <p class="small">担当: <span id="salesName"></span>（株式会社ケイ・クリエイト）</p>
+  </div>
+
+  <div data-view="done" class="stack" hidden>
+    <div class="card big-ok"><div class="mark" aria-hidden="true">✓</div><h2 style="justify-content:center">承認しました</h2>
+      <p>ありがとうございました。お申込みを受け付けました。<br>今後ともよろしくお願い申し上げます。</p></div>
+    <div class="stamp">電子承認スタンプ<br><span class="small" style="color:inherit">承認日時: <span id="stAt"></span>　接続元IP: <span id="stIp"></span></span></div>
+  </div>
+
+  <div class="foot">株式会社ケイ・クリエイト クロスメディア事業部<br>〒493-0005 愛知県一宮市木曽川町里小牧寺東125番地　TEL 0586-86-0904</div>
+</div>
+<div class="bar" id="bar" hidden><div class="in"><button class="btn btn-ok" id="approve" type="button">承認する</button></div></div>
+
+<script src="config.js"></script>
+<script src="fields.js"></script>
+<script src="form.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  var a = trParam('a'), f;
+  function show(v) { trShow(v); document.getElementById('bar').hidden = v !== 'form'; }
+  function fail(m) { document.getElementById('errMsg').textContent = m; show('error'); }
+  if (!a) return fail('このページは、メールでお送りしたリンクから開いてください。');
+  trApi('approval', { a: a }).then(function (r) {
+    if (r.error) return fail(r.error);
+    document.getElementById('table').appendChild(trTable(r.rows));
+    document.getElementById('cancelNote').textContent = r.cancelNote;
+    document.getElementById('consent').textContent = r.consent;
+    document.getElementById('salesName').textContent = r.salesName || '';
+    document.getElementById('editLink').href = r.editUrl;
+    f = trForm(document.getElementById('apForm'), TR_APPROVE_FIELDS, {});
+    show('form');
+  });
+  document.getElementById('agree').onchange = function () { document.getElementById('agreeErr').textContent = ''; };
+  document.getElementById('approve').onclick = function () {
+    var ap = f.get(), errs = trValidate(TR_APPROVE_FIELDS, ap), agree = document.getElementById('agree').checked;
+    f.errors(errs);
+    document.getElementById('agreeErr').textContent = agree ? '' : '内容をご確認のうえ、チェックを入れてください';
+    if (errs.length) return f.focusFirstError();
+    if (!agree) return document.getElementById('agree').focus();
+    var btn = this; btn.disabled = true; btn.textContent = '送信しています…';
+    trApi('approve', { a: a, approve: ap, agree: true }).then(function (r) {
+      btn.disabled = false; btn.textContent = '承認する';
+      if (r.error) { if (r.errors) { f.errors(r.errors); return f.focusFirstError(); } return fail(r.error); }
+      document.getElementById('stAt').textContent = r.stamp.at;
+      document.getElementById('stIp').textContent = r.stamp.ip;
+      show('done');
+    });
+  };
+})();
+</script>
+</body>
+</html>

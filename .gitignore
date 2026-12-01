@@ -1,0 +1,5 @@
+# 公開するのはお客様ページ（docs/）と README だけ
+/*
+!/docs/
+!/README.md
+!/.gitignore

@@ -1,0 +1,55 @@
+/* 新規お取引登録書 — 共通の見た目（お客様ページ・社内画面） */
+:root {
+  --bg: #f6f5f2; --card: #ffffff; --ink: #1c2430; --sub: #5b6573; --line: #dcd9d2;
+  --pri: #1f5f8b; --pri-ink: #ffffff; --pri-soft: #e6f0f7; --acc: #e0782b;
+  --ok: #1e7b4f; --ok-soft: #e5f4ec; --bad: #c0392b; --bad-soft: #fbeceb; --warn-soft: #fdf3e4;
+  --radius: 12px; --shadow: 0 1px 2px rgba(20, 30, 40, .06), 0 4px 16px rgba(20, 30, 40, .06);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.7 "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--pri); }
+.tr-form { display: grid; gap: 18px; }
+.tr-field[hidden] { display: none; }
+.tr-label { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.tr-req { font-size: 11px; font-weight: 700; color: #fff; background: var(--acc); border-radius: 4px; padding: 0 6px; line-height: 18px; }
+.tr-input { width: 100%; min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; font-size: 16px; transition: border-color .15s, box-shadow .15s; }
+textarea.tr-input { min-height: 88px; resize: vertical; }
+.tr-input:focus { outline: none; border-color: var(--pri); box-shadow: 0 0 0 3px rgba(31, 95, 139, .18); }
+.tr-input:disabled { background: #f1f0ec; color: var(--sub); }
+.tr-unit { display: flex; align-items: center; gap: 8px; }
+.tr-unit .tr-input { max-width: 220px; }
+.tr-unit .tr-short { max-width: 90px; }
+.tr-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.tr-choice { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 16px 8px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; cursor: pointer; user-select: none; transition: border-color .15s, background .15s; }
+.tr-choice input { width: 20px; height: 20px; margin: 0; accent-color: var(--pri); }
+.tr-choice:has(input:checked) { border-color: var(--pri); background: var(--pri-soft); font-weight: 600; }
+.tr-choice:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(31, 95, 139, .25); }
+.tr-info { padding: 10px 12px; border-radius: 10px; background: var(--pri-soft); }
+.tr-note { font-size: 13px; color: var(--sub); margin-top: 4px; }
+.tr-err { color: var(--bad); font-size: 14px; font-weight: 600; margin-top: 4px; }
+.tr-err:empty { display: none; }
+.tr-bad .tr-input, .tr-bad .tr-choice { border-color: var(--bad); }
+.tr-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.tr-table th, .tr-table td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.tr-table th { width: 36%; color: var(--sub); font-weight: 600; }
+.tr-table td { word-break: break-all; }
+@media (max-width: 520px) {
+  .tr-table th, .tr-table td { display: block; width: auto; border: 0; padding: 2px 0; }
+  .tr-table tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+}
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 20px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-weight: 600; cursor: pointer; transition: transform .08s, background .15s, opacity .15s; text-decoration: none; color: var(--ink); }
+.btn:active { transform: scale(.98); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-pri { background: var(--pri); border-color: var(--pri); color: var(--pri-ink); }
+.btn-ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+.btn-bad { background: #fff; border-color: var(--bad); color: var(--bad); }
+.btn-block { width: 100%; }
+.btn:focus-visible { outline: 3px solid rgba(31, 95, 139, .4); outline-offset: 2px; }
+.card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+.msg { padding: 12px 14px; border-radius: 10px; font-weight: 600; }
+.msg-ok { background: var(--ok-soft); color: var(--ok); }
+.msg-bad { background: var(--bad-soft); color: var(--bad); }
+.msg-warn { background: var(--warn-soft); color: #8a4b0f; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
