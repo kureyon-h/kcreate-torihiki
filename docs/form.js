@@ -59,13 +59,52 @@
       });
     }
 
+    // 金額: 単価（税別）× 回数 → 税別合計・税込合計。合計を直接入れたら（イレギュラー）単価×回数より優先
+    function priceBox(f) {
+      var k = f.k, ins = {};
+      function fmt(v) { return v === '' || v === undefined ? '' : Number(v).toLocaleString('ja-JP'); }
+      function num(el) { return trDigits(el.value); }
+      function show(p, except) { if (ins[p] !== except) ins[p].value = fmt(d[k + '_' + p] || ''); }
+      function set(p, v) { if (v === '' || v === undefined || v === null) delete d[k + '_' + p]; else d[k + '_' + p] = String(v); }
+      function after(except) { ['net', 'gross'].forEach(function (p) { show(p, except); }); manualNote.hidden = !d[k + '_manual']; changed(k, d[k + '_net'] || ''); }
+      function fromUnit(except) {
+        var u = num(ins.unit), c = num(ins.count);
+        set('unit', u); set('count', c);
+        if (u !== '' && c !== '') { delete d[k + '_manual']; set('net', Number(u) * Number(c)); set('gross', trTaxIn(Number(u) * Number(c))); }
+        else if (!d[k + '_manual']) { set('net', ''); set('gross', ''); }
+        after(except);
+      }
+      function inp(p, unit, ph) {
+        var el = h('input', { type: 'text', inputmode: 'numeric', cls: 'tr-input', placeholder: ph || '', 'aria-label': f.label + ' ' + unit, 'data-p': p });
+        el.value = fmt(d[k + '_' + p] || '');
+        el.addEventListener('blur', function () { if (trDigits(el.value) !== '' || el.value === '') el.value = fmt(trDigits(el.value)); });
+        ins[p] = el;
+        return el;
+      }
+      inp('unit', '単価（税別）', '例 30,000'); inp('count', '回数', '1'); inp('net', '税別合計'); inp('gross', '税込合計');
+      ins.unit.addEventListener('input', function () { fromUnit(ins.unit); });
+      ins.count.addEventListener('input', function () { fromUnit(ins.count); });
+      ins.net.addEventListener('input', function () { var n = num(ins.net); d[k + '_manual'] = '1'; set('net', n); set('gross', n === '' ? '' : trTaxIn(n)); after(ins.net); });
+      ins.gross.addEventListener('input', function () { var g = num(ins.gross); d[k + '_manual'] = '1'; set('gross', g); set('net', g === '' ? '' : trTaxOut(g)); after(ins.gross); });
+      var manualNote = h('div', { cls: 'tr-note tr-manual' }, ['合計を直接入力しています（単価×回数の計算は使っていません）　',
+        h('button', { type: 'button', cls: 'tr-link', text: '単価×回数で計算し直す', onclick: function () { delete d[k + '_manual']; fromUnit(null); } })]);
+      manualNote.hidden = !d[k + '_manual'];
+      function cell(lbl, el, unit) { return h('label', { cls: 'tr-pcell' }, [h('span', { cls: 'tr-plbl', text: lbl }), h('span', { cls: 'tr-unit' }, [el, h('span', { text: unit })])]); }
+      return h('div', { cls: 'tr-price' }, [
+        h('div', { cls: 'tr-prow' }, [cell('単価（税別）', ins.unit, '円'), h('span', { cls: 'tr-pop', text: '×' }), cell('回数', ins.count, '回')]),
+        h('div', { cls: 'tr-prow' }, [cell('税別合計', ins.net, '円'), h('span', { cls: 'tr-pop', text: '→' }), cell('税込合計（' + TR_TAX + '%）', ins.gross, '円')]),
+        h('div', { cls: 'tr-note', text: '単価と回数を入れると自動で計算します。イレギュラーな場合は合計（税別か税込のどちらか）に直接入力してください。1円未満は四捨五入です。' }),
+        manualNote
+      ]);
+    }
+
     fields.forEach(function (f) {
       var id = 'f_' + f.k + '_' + Math.random().toString(36).slice(2, 6);
-      var label = h('label', { cls: 'tr-label', for: (f.type === 'radio' || f.type === 'checks' || f.type === 'info') ? null : id }, [f.label, (f.req === true || typeof f.req === 'function') && f.type !== 'info' ? h('span', { cls: 'tr-req', text: '必須' }) : null]);
+      var label = h('label', { cls: 'tr-label', for: (f.type === 'radio' || f.type === 'checks' || f.type === 'info' || f.type === 'price') ? null : id }, [f.label, (f.req === true || typeof f.req === 'function') && f.type !== 'info' ? h('span', { cls: 'tr-req', text: '必須' }) : null]);
       var field;
       if (f.type === 'info') field = h('div', { cls: 'tr-info', text: f.text });
       else if (f.type === 'radio' || f.type === 'checks') {
-        field = h('div', { cls: 'tr-choices', role: f.type === 'radio' ? 'radiogroup' : 'group', 'aria-label': f.label });
+        field = h('div', { cls: 'tr-choices' + (f.type === 'checks' ? ' tr-grid' : ''), role: f.type === 'radio' ? 'radiogroup' : 'group', 'aria-label': f.label });
         f.opts.forEach(function (o) {
           var checked = f.type === 'radio' ? d[f.k] === o : (d[f.k] || []).indexOf(o) >= 0;
           var inp = h('input', { type: f.type === 'radio' ? 'radio' : 'checkbox', name: id, value: o, checked: checked, onchange: function () {
@@ -74,6 +113,8 @@
           } });
           field.appendChild(h('label', { cls: 'tr-choice' }, [inp, h('span', { text: o })]));
         });
+      } else if (f.type === 'price') {
+        field = priceBox(f);
       } else if (f.type === 'month') {
         field = h('select', { id: id, cls: 'tr-input', onchange: function () { changed(f.k, this.value); } }, [h('option', { value: '', text: '選んでください' })]);
         months().forEach(function (m) { field.appendChild(h('option', { value: m[0], text: m[1], selected: d[f.k] === m[0] })); });

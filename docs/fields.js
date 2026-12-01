@@ -39,9 +39,9 @@ var TR_SALES_FIELDS = [
   { k: 'customer_type', label: 'お取引区分', type: 'radio', opts: ['ご新規様', '過去ご掲載先様'], req: true },
   { k: 'kureyon_eds', label: 'くれよん 掲載版', type: 'checks', opts: TR_EDITIONS },
   { k: 'kureyon_issue', label: 'くれよん 掲載号', type: 'month', when: function (d) { return (d.kureyon_eds || []).length > 0; }, req: true },
-  { k: 'kureyon_amount', label: 'くれよん 計（円・税込）', type: 'yen', when: function (d) { return (d.kureyon_eds || []).length > 0; }, req: true },
+  { k: 'kureyon', label: 'くれよん 金額', type: 'price', when: function (d) { return (d.kureyon_eds || []).length > 0; }, req: true },
   { k: 'other_desc', label: 'その他 内容', type: 'text', ph: '他誌・Web など' },
-  { k: 'other_amount', label: 'その他 計（円・税込）', type: 'yen', when: function (d) { return !!String(d.other_desc || '').trim(); }, req: true },
+  { k: 'other', label: 'その他 金額', type: 'price', req: function (d) { return !!String(d.other_desc || '').trim(); } },
   { k: 'memo', label: '社内メモ', type: 'textarea', ph: '経理・業務への申し送り（任意）' }
 ];
 
@@ -65,6 +65,11 @@ function trClean(fields, d) {
   fields.forEach(function (f) {
     if (f.type === 'info' || !trShown(f, d)) return;
     var v = d[f.k];
+    if (f.type === 'price') {
+      TR_PRICE_PARTS.forEach(function (p) { var x = trDigits(d[f.k + '_' + p]); if (x !== '') out[f.k + '_' + p] = x; });
+      if (d[f.k + '_manual'] && out[f.k + '_net']) out[f.k + '_manual'] = '1';
+      return;
+    }
     if (f.type === 'checks') { out[f.k] = (Array.isArray(v) ? v : []).filter(function (x) { return f.opts.indexOf(x) >= 0; }); return; }
     if (trEmpty(v)) return;
     v = String(v).replace(/\s+$/, '').replace(/^\s+/, '').slice(0, 300);
@@ -81,6 +86,13 @@ function trValidate(fields, d) {
   d = d || {};
   fields.forEach(function (f) {
     if (f.type === 'info' || !trShown(f, d)) return;
+    if (f.type === 'price') {
+      var net = trDigits(d[f.k + '_net']), gross = trDigits(d[f.k + '_gross']);
+      var bad = TR_PRICE_PARTS.some(function (p) { var r = d[f.k + '_' + p]; return !trEmpty(r) && trDigits(r) === ''; });
+      if (bad) errs.push({ k: f.k, msg: '金額・回数は数字で入力してください' });
+      else if ((net === '' || gross === '') && trReq(f, d)) errs.push({ k: f.k, msg: f.label + 'を入力してください（単価と回数、または合計）' });
+      return;
+    }
     var v = d[f.k];
     if (trEmpty(v)) { if (trReq(f, d)) errs.push({ k: f.k, msg: f.label + 'を入力してください' }); return; }
     var s = Array.isArray(v) ? '' : String(v).trim();
@@ -101,13 +113,27 @@ function trValidate(fields, d) {
 function trValidateSales(d) {
   var errs = trValidate(TR_SALES_FIELDS, d);
   d = d || {};
+  if (trEmpty(d.other_desc) && (trDigits(d.other_net) !== '' || trDigits(d.other_gross) !== '')) errs.push({ k: 'other_desc', msg: 'その他の内容を入力してください' });
   if (!(d.kureyon_eds || []).length && trEmpty(d.other_desc)) errs.push({ k: 'kureyon_eds', msg: 'くれよんの掲載版か、その他の内容を入れてください' });
   return errs;
 }
 
 // 表示用の文字（PDF・完了一覧・確認画面）
 function trIssueLabel(v) { var m = /^(\d{4})-(\d{2})$/.exec(v || ''); return m ? m[1] + '年' + (+m[2]) + '月号' : (v || ''); }
-function trYen(v) { return trEmpty(v) ? '' : Number(v).toLocaleString('ja-JP') + '円（税込）'; }
+function trYen(v) { return trEmpty(v) ? '' : Number(v).toLocaleString('ja-JP') + '円'; }
+// 金額（単価×回数→税別・税込）。税率10%・1円未満は四捨五入
+var TR_PRICE_PARTS = ['unit', 'count', 'net', 'gross'];
+var TR_TAX = 10; // ％
+function trDigits(v) { if (trEmpty(v)) return ''; var s = String(v).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[,，円回\s]/g, ''); return /^\d{1,12}$/.test(s) ? String(Number(s)) : ''; }
+function trTaxIn(net) { return Math.round(Number(net) * (100 + TR_TAX) / 100); }
+function trTaxOut(gross) { return Math.round(Number(gross) * 100 / (100 + TR_TAX)); }
+function trPriceText(d, k) {
+  d = d || {};
+  var u = d[k + '_unit'], c = d[k + '_count'], n = d[k + '_net'], g = d[k + '_gross'];
+  if (trEmpty(n) && trEmpty(g)) return '';
+  var calc = !d[k + '_manual'] && !trEmpty(u) && !trEmpty(c) ? '単価 ' + trYen(u) + ' × ' + c + '回 ＝ ' : '';
+  return calc + '税別 ' + trYen(n) + '／税込 ' + trYen(g) + (d[k + '_manual'] ? '（合計を直接入力）' : '');
+}
 function trAddr(zip, addr) { return (zip ? '〒' + zip + ' ' : '') + (addr || ''); }
 function trPayText(d) {
   d = d || {};
@@ -133,8 +159,8 @@ function trSalesRows(s) {
   s = s || {};
   return [
     ['お取引区分', s.customer_type],
-    ['くれよん 掲載版', (s.kureyon_eds || []).join('、')], ['くれよん 掲載号', trIssueLabel(s.kureyon_issue)], ['くれよん 計', trYen(s.kureyon_amount)],
-    ['その他 内容', s.other_desc], ['その他 計', trYen(s.other_amount)], ['社内メモ', s.memo]
+    ['くれよん 掲載版', (s.kureyon_eds || []).join('、')], ['くれよん 掲載号', trIssueLabel(s.kureyon_issue)], ['くれよん 金額', trPriceText(s, 'kureyon')],
+    ['その他 内容', s.other_desc], ['その他 金額', trPriceText(s, 'other')], ['社内メモ', s.memo]
   ];
 }
 
@@ -144,4 +170,4 @@ function trCanon(d) {
   return JSON.stringify(keys.map(function (k) { return [k, o[k]]; }));
 }
 
-if (typeof module !== 'undefined') module.exports = { TR_EDITIONS: TR_EDITIONS, TR_CLIENT_FIELDS: TR_CLIENT_FIELDS, TR_SALES_FIELDS: TR_SALES_FIELDS, TR_APPROVE_FIELDS: TR_APPROVE_FIELDS, TR_CANCEL_NOTE: TR_CANCEL_NOTE, TR_CONSENT: TR_CONSENT, trShown: trShown, trClean: trClean, trValidate: trValidate, trValidateSales: trValidateSales, trClientRows: trClientRows, trSalesRows: trSalesRows, trCanon: trCanon, trIssueLabel: trIssueLabel, trYen: trYen, trAddr: trAddr, trPayText: trPayText, trEmpty: trEmpty };
+if (typeof module !== 'undefined') module.exports = { TR_EDITIONS: TR_EDITIONS, TR_CLIENT_FIELDS: TR_CLIENT_FIELDS, TR_SALES_FIELDS: TR_SALES_FIELDS, TR_APPROVE_FIELDS: TR_APPROVE_FIELDS, TR_CANCEL_NOTE: TR_CANCEL_NOTE, TR_CONSENT: TR_CONSENT, trShown: trShown, trClean: trClean, trValidate: trValidate, trValidateSales: trValidateSales, trClientRows: trClientRows, trSalesRows: trSalesRows, trCanon: trCanon, trIssueLabel: trIssueLabel, trYen: trYen, trDigits: trDigits, trTaxIn: trTaxIn, trTaxOut: trTaxOut, trPriceText: trPriceText, TR_PRICE_PARTS: TR_PRICE_PARTS, trAddr: trAddr, trPayText: trPayText, trEmpty: trEmpty };
