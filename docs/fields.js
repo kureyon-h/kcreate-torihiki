@@ -42,6 +42,7 @@ var TR_SALES_FIELDS = [
   { k: 'kureyon', label: 'くれよん 金額', type: 'price', when: function (d) { return (d.kureyon_eds || []).length > 0; }, req: true },
   { k: 'other_desc', label: 'その他 内容', type: 'text', ph: '他誌・Web など' },
   { k: 'other', label: 'その他 金額', type: 'price', req: function (d) { return !!String(d.other_desc || '').trim(); } },
+  { k: 'total', label: '合計（くれよん＋その他）', type: 'sum', when: function (d) { return trBothPriced(d); } },
   { k: 'memo', label: '社内メモ', type: 'textarea', ph: '経理・業務への申し送り（任意）' }
 ];
 
@@ -63,7 +64,7 @@ function trClean(fields, d) {
   var out = {};
   d = d || {};
   fields.forEach(function (f) {
-    if (f.type === 'info' || !trShown(f, d)) return;
+    if (f.type === 'info' || f.type === 'sum' || !trShown(f, d)) return;
     var v = d[f.k];
     if (f.type === 'price') {
       TR_PRICE_PARTS.forEach(function (p) { var x = trDigits(d[f.k + '_' + p]); if (x !== '') out[f.k + '_' + p] = x; });
@@ -85,7 +86,7 @@ function trValidate(fields, d) {
   var errs = [];
   d = d || {};
   fields.forEach(function (f) {
-    if (f.type === 'info' || !trShown(f, d)) return;
+    if (f.type === 'info' || f.type === 'sum' || !trShown(f, d)) return;
     if (f.type === 'price') {
       var net = trDigits(d[f.k + '_net']), gross = trDigits(d[f.k + '_gross']);
       var bad = TR_PRICE_PARTS.some(function (p) { var r = d[f.k + '_' + p]; return !trEmpty(r) && trDigits(r) === ''; });
@@ -127,6 +128,15 @@ var TR_TAX = 10; // ％
 function trDigits(v) { if (trEmpty(v)) return ''; var s = String(v).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[,，円回\s]/g, ''); return /^\d{1,12}$/.test(s) ? String(Number(s)) : ''; }
 function trTaxIn(net) { return Math.round(Number(net) * (100 + TR_TAX) / 100); }
 function trTaxOut(gross) { return Math.round(Number(gross) * 100 / (100 + TR_TAX)); }
+// くれよん（掲載版を選んだときだけ）とその他の金額を足す。どちらも無ければ null
+function trPriced(d, k) { d = d || {}; if (k === 'kureyon' && !(d.kureyon_eds || []).length) return false; return trDigits(d[k + '_net']) !== '' && trDigits(d[k + '_gross']) !== ''; }
+function trBothPriced(d) { return trPriced(d, 'kureyon') && trPriced(d, 'other'); }
+function trTotal(d) {
+  var ks = ['kureyon', 'other'].filter(function (k) { return trPriced(d, k); });
+  if (!ks.length) return null;
+  return ks.reduce(function (t, k) { return { net: t.net + Number(trDigits(d[k + '_net'])), gross: t.gross + Number(trDigits(d[k + '_gross'])) }; }, { net: 0, gross: 0 });
+}
+function trTotalText(d) { var t = trBothPriced(d) ? trTotal(d) : null; return t ? '税別 ' + trYen(t.net) + '／税込 ' + trYen(t.gross) : ''; }
 function trPriceText(d, k) {
   d = d || {};
   var u = d[k + '_unit'], c = d[k + '_count'], n = d[k + '_net'], g = d[k + '_gross'];
@@ -160,7 +170,7 @@ function trSalesRows(s) {
   return [
     ['お取引区分', s.customer_type],
     ['くれよん 掲載版', (s.kureyon_eds || []).join('、')], ['くれよん 掲載号', trIssueLabel(s.kureyon_issue)], ['くれよん 金額', trPriceText(s, 'kureyon')],
-    ['その他 内容', s.other_desc], ['その他 金額', trPriceText(s, 'other')], ['社内メモ', s.memo]
+    ['その他 内容', s.other_desc], ['その他 金額', trPriceText(s, 'other')], ['合計（くれよん＋その他）', trTotalText(s)], ['社内メモ', s.memo]
   ];
 }
 
@@ -170,4 +180,4 @@ function trCanon(d) {
   return JSON.stringify(keys.map(function (k) { return [k, o[k]]; }));
 }
 
-if (typeof module !== 'undefined') module.exports = { TR_EDITIONS: TR_EDITIONS, TR_CLIENT_FIELDS: TR_CLIENT_FIELDS, TR_SALES_FIELDS: TR_SALES_FIELDS, TR_APPROVE_FIELDS: TR_APPROVE_FIELDS, TR_CANCEL_NOTE: TR_CANCEL_NOTE, TR_CONSENT: TR_CONSENT, trShown: trShown, trClean: trClean, trValidate: trValidate, trValidateSales: trValidateSales, trClientRows: trClientRows, trSalesRows: trSalesRows, trCanon: trCanon, trIssueLabel: trIssueLabel, trYen: trYen, trDigits: trDigits, trTaxIn: trTaxIn, trTaxOut: trTaxOut, trPriceText: trPriceText, TR_PRICE_PARTS: TR_PRICE_PARTS, trAddr: trAddr, trPayText: trPayText, trEmpty: trEmpty };
+if (typeof module !== 'undefined') module.exports = { TR_EDITIONS: TR_EDITIONS, TR_CLIENT_FIELDS: TR_CLIENT_FIELDS, TR_SALES_FIELDS: TR_SALES_FIELDS, TR_APPROVE_FIELDS: TR_APPROVE_FIELDS, TR_CANCEL_NOTE: TR_CANCEL_NOTE, TR_CONSENT: TR_CONSENT, trShown: trShown, trClean: trClean, trValidate: trValidate, trValidateSales: trValidateSales, trClientRows: trClientRows, trSalesRows: trSalesRows, trCanon: trCanon, trIssueLabel: trIssueLabel, trYen: trYen, trDigits: trDigits, trTaxIn: trTaxIn, trTaxOut: trTaxOut, trPriceText: trPriceText, trTotal: trTotal, trTotalText: trTotalText, trBothPriced: trBothPriced, TR_PRICE_PARTS: TR_PRICE_PARTS, trAddr: trAddr, trPayText: trPayText, trEmpty: trEmpty };

@@ -31,6 +31,7 @@ textarea.tr-input { min-height: 88px; resize: vertical; }
 .tr-plbl { font-size: 13px; color: var(--sub); font-weight: 600; }
 .tr-pcell .tr-unit .tr-input { max-width: none; min-width: 0; text-align: right; }
 .tr-pop { padding-bottom: 12px; color: var(--sub); font-weight: 700; }
+.tr-sum { font-weight: 700; font-size: 17px; background: var(--ok-soft); color: var(--ok); }
 .tr-manual { color: #8a4b0f; }
 .tr-link { border: 0; background: none; color: var(--pri); text-decoration: underline; cursor: pointer; padding: 0; font: inherit; }
 .tr-choice input { width: 20px; height: 20px; margin: 0; accent-color: var(--pri); }

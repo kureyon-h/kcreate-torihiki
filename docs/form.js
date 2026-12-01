@@ -40,7 +40,7 @@
   function trForm(box, fields, data, opts) {
     opts = opts || {};
     var d = JSON.parse(JSON.stringify(data || {}));
-    var wraps = {}, errEls = {}, inputs = {};
+    var wraps = {}, errEls = {}, inputs = {}, sums = [];
     // 初期値: ラジオの「上記住所と同じ」
     fields.forEach(function (f) { if (f.type === 'radio' && d[f.k] === undefined && /同じ$/.test(f.opts[0])) d[f.k] = f.opts[0]; });
     box.innerHTML = '';
@@ -53,6 +53,7 @@
       if (!silent && opts.onChange) opts.onChange(d, k);
     }
     function refresh() {
+      sums.forEach(function (el) { el.textContent = trTotalText(d); });
       fields.forEach(function (f) {
         var show = trShown(f, d);
         if (wraps[f.k].hidden === show) { wraps[f.k].hidden = !show; if (show && root.trReveal) root.trReveal(wraps[f.k]); }
@@ -100,7 +101,7 @@
 
     fields.forEach(function (f) {
       var id = 'f_' + f.k + '_' + Math.random().toString(36).slice(2, 6);
-      var label = h('label', { cls: 'tr-label', for: (f.type === 'radio' || f.type === 'checks' || f.type === 'info' || f.type === 'price') ? null : id }, [f.label, (f.req === true || typeof f.req === 'function') && f.type !== 'info' ? h('span', { cls: 'tr-req', text: '必須' }) : null]);
+      var label = h('label', { cls: 'tr-label', for: (f.type === 'radio' || f.type === 'checks' || f.type === 'info' || f.type === 'price' || f.type === 'sum') ? null : id }, [f.label, (f.req === true || typeof f.req === 'function') && f.type !== 'info' && f.type !== 'sum' ? h('span', { cls: 'tr-req', text: '必須' }) : null]);
       var field;
       if (f.type === 'info') field = h('div', { cls: 'tr-info', text: f.text });
       else if (f.type === 'radio' || f.type === 'checks') {
@@ -115,6 +116,9 @@
         });
       } else if (f.type === 'price') {
         field = priceBox(f);
+      } else if (f.type === 'sum') {
+        field = h('div', { cls: 'tr-info tr-sum', 'aria-live': 'polite' });
+        sums.push(field);
       } else if (f.type === 'month') {
         field = h('select', { id: id, cls: 'tr-input', onchange: function () { changed(f.k, this.value); } }, [h('option', { value: '', text: '選んでください' })]);
         months().forEach(function (m) { field.appendChild(h('option', { value: m[0], text: m[1], selected: d[f.k] === m[0] })); });
@@ -151,6 +155,7 @@
       box.appendChild(wrap);
     });
 
+    sums.forEach(function (el) { el.textContent = trTotalText(d); });
     return {
       get: function () { return trClean(fields, d); },
       raw: function () { return d; },
