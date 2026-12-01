@@ -46,7 +46,7 @@ textarea.tr-input { min-height: 88px; resize: vertical; }
 .tr-table { width: 100%; border-collapse: collapse; font-size: 15px; }
 .tr-table th, .tr-table td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
 .tr-table th { width: 36%; color: var(--sub); font-weight: 600; }
-.tr-table td { word-break: break-all; }
+.tr-table td { word-break: break-all; white-space: pre-line; }
 @media (max-width: 520px) {
   .tr-table th, .tr-table td { display: block; width: auto; border: 0; padding: 2px 0; }
   .tr-table tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }

@@ -147,9 +147,10 @@ function trPriceText(d, k) {
 function trAddr(zip, addr) { return (zip ? '〒' + zip + ' ' : '') + (addr || ''); }
 function trPayText(d) {
   d = d || {};
-  if (d.pay === '振込') return '振込（名義: ' + (d.furikomi_kana || '') + '）／締切日: ' + (d.close === 'その他' ? d.close_day + '日' : d.close || '') + '／お支払日: ' + (d.pay_day === 'その他' ? d.pay_day_other : d.pay_day || '');
-  if (d.pay === 'コンビニ支払') return 'コンビニ支払／締切日: ' + (d.close === 'その他' ? d.close_day + '日' : d.close || '') + '／お支払日: 翌月末日';
-  if (d.pay === '銀行引落し') return '銀行引落し／末日締め・翌々月6日（休日の場合は翌営業日）';
+  // 締切日の前で改行する（画面・PDF・メールで同じ。表示側は改行を見せる設定）
+  if (d.pay === '振込') return '振込（名義: ' + (d.furikomi_kana || '') + '）\n締切日: ' + (d.close === 'その他' ? d.close_day + '日' : d.close || '') + '／お支払日: ' + (d.pay_day === 'その他' ? d.pay_day_other : d.pay_day || '');
+  if (d.pay === 'コンビニ支払') return 'コンビニ支払\n締切日: ' + (d.close === 'その他' ? d.close_day + '日' : d.close || '') + '／お支払日: 翌月末日';
+  if (d.pay === '銀行引落し') return '銀行引落し\n末日締め・翌々月6日（休日の場合は翌営業日）';
   return '';
 }
 // 表示用の一覧 [[見出し, 値], ...]
