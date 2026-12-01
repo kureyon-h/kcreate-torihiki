@@ -24,7 +24,6 @@
   <div data-view="form" class="stack" hidden>
     <section class="card"><h2>ご登録内容</h2><div id="table"></div>
       <p class="small" style="margin:12px 0 0">内容に誤りがある場合は <a id="editLink" href="#">こちらから修正</a> してください（修正すると、このリンクは使えなくなり、あらためて承認のご案内をお送りします）。</p></section>
-    <section class="card"><h2>キャンセル料について</h2><p style="margin:0" id="cancelNote"></p></section>
     <section class="card"><h2>申込者</h2><div id="apForm"></div></section>
     <label class="agree"><input type="checkbox" id="agree"><span id="consent"></span></label>
     <div class="tr-err" id="agreeErr"></div>
@@ -54,7 +53,6 @@
   trApi('approval', { a: a }).then(function (r) {
     if (r.error) return fail(r.error);
     document.getElementById('table').appendChild(trTable(r.rows));
-    document.getElementById('cancelNote').textContent = r.cancelNote;
     document.getElementById('consent').textContent = r.consent;
     document.getElementById('salesName').textContent = r.salesName || '';
     document.getElementById('editLink').href = r.editUrl;

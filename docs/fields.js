@@ -52,8 +52,8 @@ var TR_APPROVE_FIELDS = [
   { k: 'applicant_title', label: '部署・役職', type: 'text', ph: '総務部 部長（任意）' }
 ];
 
-var TR_CANCEL_NOTE = '各誌校了日より10日前から予定掲載価格と同価格のキャンセル料を頂きますので、ご了承ください。';
-var TR_CONSENT = '上記の内容に相違ないことを確認し、株式会社ケイ・クリエイトとのお取引を申し込みます。あわせて、キャンセル料の規定（' + TR_CANCEL_NOTE + '）に同意します。';
+// 登録書は契約書ではないので、キャンセル料の規定は載せない（2026-12-01 オーナー）
+var TR_CONSENT = '上記の内容に相違ないことを確認し、株式会社ケイ・クリエイトとのお取引を申し込みます。';
 
 function trShown(f, d) { return !f.when || !!f.when(d || {}); }
 function trReq(f, d) { return trShown(f, d) && (typeof f.req === 'function' ? f.req(d) : !!f.req); }
@@ -180,4 +180,4 @@ function trCanon(d) {
   return JSON.stringify(keys.map(function (k) { return [k, o[k]]; }));
 }
 
-if (typeof module !== 'undefined') module.exports = { TR_EDITIONS: TR_EDITIONS, TR_CLIENT_FIELDS: TR_CLIENT_FIELDS, TR_SALES_FIELDS: TR_SALES_FIELDS, TR_APPROVE_FIELDS: TR_APPROVE_FIELDS, TR_CANCEL_NOTE: TR_CANCEL_NOTE, TR_CONSENT: TR_CONSENT, trShown: trShown, trClean: trClean, trValidate: trValidate, trValidateSales: trValidateSales, trClientRows: trClientRows, trSalesRows: trSalesRows, trCanon: trCanon, trIssueLabel: trIssueLabel, trYen: trYen, trDigits: trDigits, trTaxIn: trTaxIn, trTaxOut: trTaxOut, trPriceText: trPriceText, trTotal: trTotal, trTotalText: trTotalText, trBothPriced: trBothPriced, TR_PRICE_PARTS: TR_PRICE_PARTS, trAddr: trAddr, trPayText: trPayText, trEmpty: trEmpty };
+if (typeof module !== 'undefined') module.exports = { TR_EDITIONS: TR_EDITIONS, TR_CLIENT_FIELDS: TR_CLIENT_FIELDS, TR_SALES_FIELDS: TR_SALES_FIELDS, TR_APPROVE_FIELDS: TR_APPROVE_FIELDS, TR_CONSENT: TR_CONSENT, trShown: trShown, trClean: trClean, trValidate: trValidate, trValidateSales: trValidateSales, trClientRows: trClientRows, trSalesRows: trSalesRows, trCanon: trCanon, trIssueLabel: trIssueLabel, trYen: trYen, trDigits: trDigits, trTaxIn: trTaxIn, trTaxOut: trTaxOut, trPriceText: trPriceText, trTotal: trTotal, trTotalText: trTotalText, trBothPriced: trBothPriced, TR_PRICE_PARTS: TR_PRICE_PARTS, trAddr: trAddr, trPayText: trPayText, trEmpty: trEmpty };
