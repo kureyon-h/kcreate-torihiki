@@ -122,12 +122,14 @@ function trValidateSales(d) {
 // 表示用の文字（PDF・完了一覧・確認画面）
 function trIssueLabel(v) { var m = /^(\d{4})-(\d{2})$/.exec(v || ''); return m ? m[1] + '年' + (+m[2]) + '月号' : (v || ''); }
 function trYen(v) { return trEmpty(v) ? '' : Number(v).toLocaleString('ja-JP') + '円'; }
-// 金額（単価×回数→税別・税込）。税率10%・1円未満は四捨五入
+// 金額（単価×回数→税別・税込）。税率10%・消費税の1円未満は切り捨て（2026-12-03 オーナー指示・四捨五入から変更）
 var TR_PRICE_PARTS = ['unit', 'count', 'net', 'gross'];
 var TR_TAX = 10; // ％
 function trDigits(v) { if (trEmpty(v)) return ''; var s = String(v).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[,，円回\s]/g, ''); return /^\d{1,12}$/.test(s) ? String(Number(s)) : ''; }
-function trTaxIn(net) { return Math.round(Number(net) * (100 + TR_TAX) / 100); }
-function trTaxOut(gross) { return Math.round(Number(gross) * 100 / (100 + TR_TAX)); }
+// 税別→税込: 税別 ＋ 消費税（税別×10% の1円未満切り捨て）
+function trTaxIn(net) { net = Number(net); return net + Math.floor(net * TR_TAX / 100); }
+// 税込→税別: 税込 − 内消費税（税込×10/110 の1円未満切り捨て）。こうすると税別から税込に戻したとき元の税込になる
+function trTaxOut(gross) { gross = Number(gross); return gross - Math.floor(gross * TR_TAX / (100 + TR_TAX)); }
 // くれよん（掲載版を選んだときだけ）とその他の金額を足す。どちらも無ければ null
 function trPriced(d, k) { d = d || {}; if (k === 'kureyon' && !(d.kureyon_eds || []).length) return false; return trDigits(d[k + '_net']) !== '' && trDigits(d[k + '_gross']) !== ''; }
 function trBothPriced(d) { return trPriced(d, 'kureyon') && trPriced(d, 'other'); }

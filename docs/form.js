@@ -96,7 +96,7 @@
       return h('div', { cls: 'tr-price' }, [
         h('div', { cls: 'tr-prow' }, [cell('単価（税別）', ins.unit, '円'), h('span', { cls: 'tr-pop', text: '×' }), cell('回数', ins.count, '回')]),
         h('div', { cls: 'tr-prow' }, [cell('税別合計', ins.net, '円'), h('span', { cls: 'tr-pop', text: '→' }), cell('税込合計（' + TR_TAX + '%）', ins.gross, '円')]),
-        h('div', { cls: 'tr-note', text: '単価と回数を入れると自動で計算します。イレギュラーな場合は合計（税別か税込のどちらか）に直接入力してください。1円未満は四捨五入です。' }),
+        h('div', { cls: 'tr-note', text: '単価と回数を入れると自動で計算します。イレギュラーな場合は合計（税別か税込のどちらか）に直接入力してください。消費税の1円未満は切り捨てです。' }),
         manualNote
       ]);
     }
